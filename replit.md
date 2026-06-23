@@ -1,36 +1,52 @@
-# [Project name]
+# PlaySyncer
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A centralized PlayStation account inventory management web application for Persian-speaking admins, with full RTL support and PlayStation-branded dark UI.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 8080, served at `/api`)
+- `pnpm --filter @workspace/play-syncer run dev` — run the frontend (served at `/`)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
+- Required env: `AUTH_BYPASS=true` — set in development to skip auth and inject SUPER_ADMIN session
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
+- API: Express 5 (artifacts/api-server)
+- Frontend: React + Vite + TailwindCSS (artifacts/play-syncer)
+- DB: PostgreSQL + Drizzle ORM (lib/db)
 - Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
+- API codegen: Orval (from OpenAPI spec at lib/api-spec/openapi.yaml)
 - Build: esbuild (CJS bundle)
+- Font: Vazirmatn (Persian RTL)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — OpenAPI source of truth
+- `lib/db/src/schema/` — Drizzle table definitions (admin, game, activityLog, otpCode)
+- `artifacts/api-server/src/routes/` — Express route handlers (admin, games, dashboard)
+- `artifacts/play-syncer/src/` — React frontend (pages, layout shell, components)
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- **Drizzle ORM over Prisma**: Workspace already scaffolded with Drizzle; lighter weight, better TypeScript inference, and push-based migrations work well for iterative dev.
+- **AUTH_BYPASS flag**: When `AUTH_BYPASS=true`, the admin route injects the seeded SUPER_ADMIN profile directly. Disabling this flag later restores full session-based auth without any code changes.
+- **Persian date conversion**: Jalaali calendar conversion is implemented as a pure TypeScript utility in the dashboard route — no external library dependency needed for Phase 1.
+- **Seeded password hash**: Development seed uses a SHA-256 placeholder hash (AUTH_BYPASS=true means it's never validated in dev). Replace with proper bcrypt in production before disabling AUTH_BYPASS.
+- **OpenAPI-first**: All API contracts defined in openapi.yaml before any implementation — React Query hooks and Zod schemas are always generated, never hand-written.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Dashboard with real-time stats (total games, active games, admin count, recent activity) and Persian Shamsi date
+- Game catalog grid with responsive layout (1/2/4 columns) — clickable cards with active/inactive status badges
+- Admin profile page showing masked profile data
+- Activity log timeline
+- Right-side RTL sidebar with Persian navigation, light/dark theme toggle persisted to localStorage
+- Mobile-responsive with full-screen drawer navigation
 
 ## User preferences
 
@@ -38,8 +54,7 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- After any `openapi.yaml` change, run `pnpm --filter @workspace/api-spec run codegen` before touching frontend or backend code.
+- `AUTH_BYPASS=true` is set in the `development` environment; remove or set to `false` for production.
+- The db schema uses `pgEnum` for `admin_role` — if you add new enum values, drop and recreate the enum or use ALTER TYPE.
+- Seed data seeded admin ID is `'admin-super-001'` — hardcoded in admin route for AUTH_BYPASS lookup.

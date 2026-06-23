@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: PlaySyncer API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: admin
+    description: Admin profile operations
+  - name: games
+    description: Game catalog operations
+  - name: dashboard
+    description: Dashboard summary operations
 paths:
   /healthz:
     get:
@@ -24,6 +30,69 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /admin/me:
+    get:
+      operationId: getAdminMe
+      tags: [admin]
+      summary: Get current admin profile
+      description: Returns the authenticated admin profile (masked, no hashes)
+      responses:
+        "200":
+          description: Admin profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProfile"
+        "401":
+          description: Unauthorized
+
+  /games:
+    get:
+      operationId: getGames
+      tags: [games]
+      summary: List all games
+      description: Returns all games sorted by sortOrder ASC
+      responses:
+        "200":
+          description: Games list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Game"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Dashboard summary statistics
+      description: Returns aggregate statistics for the dashboard
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /activity-log:
+    get:
+      operationId: getActivityLog
+      tags: [admin]
+      summary: Get recent activity log
+      description: Returns the most recent activity log entries
+      responses:
+        "200":
+          description: Activity log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityLogEntry"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +103,100 @@ components:
       required:
         - status
 
+    AdminProfile:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [SUPER_ADMIN, ADMIN]
+        accessLevel:
+          type: ["integer", "null"]
+        canReceiveReports:
+          type: boolean
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - email
+        - firstName
+        - lastName
+        - role
+        - canReceiveReports
+        - isActive
+        - createdAt
+
+    Game:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - title
+        - isActive
+        - sortOrder
+        - createdAt
+        - updatedAt
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalGames:
+          type: integer
+        activeGames:
+          type: integer
+        totalAdmins:
+          type: integer
+        recentActivityCount:
+          type: integer
+        persianDate:
+          type: string
+      required:
+        - totalGames
+        - activeGames
+        - totalAdmins
+        - recentActivityCount
+        - persianDate
+
+    ActivityLogEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        adminId:
+          type: string
+        action:
+          type: string
+        ipAddress:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - adminId
+        - action
+        - createdAt
